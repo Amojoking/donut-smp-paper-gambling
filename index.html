@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Donut SMP Paper Gambling</title>
+
+<style>
+    body {
+        background: #0a0a0a;
+        color: #e6e6e6;
+        font-family: "Georgia", serif;
+        padding: 40px;
+    }
+
+    /* HEADER */
+    .header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .header h1 {
+        font-size: 46px;
+        font-weight: 700;
+        color: #d4af37;
+        text-shadow: 0 0 8px #000;
+    }
+
+    .header .sub {
+        font-size: 18px;
+        color: #c9c9c9;
+        margin-top: 5px;
+    }
+
+    .icons {
+        font-size: 32px;
+        margin-top: 10px;
+    }
+
+    .box {
+        background: #111;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px solid #2a2a2a;
+        transition: 0.4s;
+    }
+
+    .box.started {
+        border-color: #d4af37;
+        box-shadow: 0 0 15px #d4af37;
+        background: #151515;
+    }
+
+    h2 {
+        color: #d4af37;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    input, button {
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid #333;
+        margin: 6px 0;
+        width: 100%;
+        background: #1a1a1a;
+        color: #eee;
+        font-size: 16px;
+        outline: none;
+    }
+
+    button {
+        background: #2d2d2d;
+        border: 1px solid #444;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    button:hover {
+        background: #3a3a3a;
+    }
+
+    #log {
+        background: #0d0d0d;
+        padding: 15px;
+        border-radius: 10px;
+        height: 350px;
+        overflow-y: auto;
+        border: 1px solid #222;
+        font-size: 15px;
+    }
+
+    .stats {
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .gold {
+        color: #d4af37;
+    }
+
+    /* Chat-style log */
+    .chatBubble {
+        background: #1a1a1a;
+        padding: 10px 14px;
+        border-radius: 8px;
+        margin: 8px 0;
+        border: 1px solid #333;
+        width: fit-content;
+        max-width: 90%;
+        font-size: 15px;
+    }
+
+    .winBubble {
+        border-color: #4caf50;
+        color: #4caf50;
+    }
+
+    .lossBubble {
+        border-color: #e74c3c;
+        color: #e74c3c;
+    }
+
+    #startBanner {
+        display: none;
+        text-align: center;
+        font-size: 20px;
+        color: #d4af37;
+        margin-bottom: 20px;
+        opacity: 0;
+        transition: 0.6s;
+    }
+
+    #startBanner.show {
+        display: block;
+        opacity: 1;
+    }
+
+    /* BLACKJACK TABLE */
+    #blackjackBox {
+        display: none;
+        background: #0f0f0f;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #333;
+    }
+
+    .cards {
+        font-size: 30px;
+        margin: 10px 0;
+    }
+
+    .bj-buttons button {
+        width: 48%;
+        margin-top: 10px;
+    }
+
+    .bj-row {
+        margin-bottom: 15px;
+    }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Donut SMP Paper Gambling</h1>
+    <div class="sub">Classic Casino Edition</div>
+    <div class="icons">🎲 ♣️ ♦️ ♥️ ♠️</div>
+</div>
+
+<div id="startBanner">✔ Game Started</div>
+
+<div id="setupBox" class="box">
+    <h2>Setup</h2>
+    <input id="yourName" placeholder="Your name">
+    <input id="yourBal" placeholder="Your balance (e.g., 50m)">
+    <input id="gName" placeholder="Gambler name">
+    <input id="gBal" placeholder="Gambler balance (e.g., 20k)">
+    <input id="gMin" placeholder="Gambler min bet (e.g., 10k)">
+    <input id="gMax" placeholder="Gambler max bet (e.g., 5m)">
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div class="box">
+    <h2>Command</h2>
+    <input id="cmd" placeholder="Type /pay <name> <amount> or /bal">
+    <button onclick="runCommand()">Run</button>
+    <button onclick="openBlackjack()">Play Blackjack</button>
+</div>
+
+<div class="box">
+    <h2>Stats</h2>
+    <div class="stats">
+        <div>Your Balance: <span id="statYourBal" class="gold">$0</span></div>
+        <div>Gambler Balance: <span id="statGamblerBal" class="gold">$0</span></div>
+        <div>Total Gambles: <span id="statGambles" class="gold">0</span></div>
+        <div>You Are Up: <span id="statYouUp" class="gold">$0</span></div>
+        <div>Gambler Is Up: <span id="statGamblerUp" class="gold">$0</span></div>
+    </div>
+</div>
+
+<!-- BLACKJACK TABLE -->
+<div id="blackjackBox" class="box">
+    <h2>Blackjack Table</h2>
+
+    <div class="bj-row">
+        <input id="bjBet" placeholder="Enter your blackjack bet (e.g., 50m)">
+        <button onclick="startBlackjack()">Start Hand</button>
+    </div>
+
+    <div id="bjStatus"></div>
+    <div class="cards" id="yourCards"></div>
+    <div class="cards" id="dealerCards"></div>
+
+    <div class="bj-buttons">
+        <button onclick="bjHit()">Hit</button>
+        <button onclick="bjStick()">Stick</button>
+    </div>
+</div>
+
+<div class="box">
+    <h2>Game Log</h2>
+    <div id="log"></div>
+</div>
+
+<script>
+let yourName, gamblerName;
+let yourMoney = 0, gamblerMoney = 0;
+let gMin = 0, gMax = 0;
+
+let startingYourMoney = 0;
+let startingGamblerMoney = 0;
+
+let totalGambles = 0;
+
+function parseMoney(v) {
+    v = v.toLowerCase().trim();
+    if (v.endsWith("k")) return parseFloat(v) * 1000;
+    if (v.endsWith("m")) return parseFloat(v) * 1_000_000;
+    if (v.endsWith("b")) return parseFloat(v) * 1_000_000_000;
+    return parseFloat(v);
+}
+
+function updateStats() {
+    document.getElementById("statYourBal").innerText = "$" + yourMoney.toLocaleString();
+    document.getElementById("statGamblerBal").innerText = "$" + gamblerMoney.toLocaleString();
+    document.getElementById("statGambles").innerText = totalGambles;
+
+    const youUp = yourMoney - startingYourMoney;
+    const gamblerUp = gamblerMoney - startingGamblerMoney;
+
+    document.getElementById("statYouUp").innerText = "$" + youUp.toLocaleString();
+    document.getElementById("statGamblerUp").innerText = "$" + gamblerUp.toLocaleString();
+}
+
+function log(msg, type = "") {
+    const box = document.getElementById("log");
+    const bubble = document.createElement("div");
+    bubble.classList.add("chatBubble");
+    if (type === "win") bubble.classList.add("winBubble");
+    if (type === "loss") bubble.classList.add("lossBubble");
+    bubble.innerText = msg;
+    box.appendChild(bubble);
+    box.scrollTop = box.scrollHeight;
+}
+
+function startGame() {
+    yourName = document.getElementById("yourName").value.trim();
+    gamblerName = document.getElementById("gName").value.trim();
+
+    yourMoney = parseMoney(document.getElementById("yourBal").value);
+    gamblerMoney = parseMoney(document.getElementById("gBal").value);
+
+    startingYourMoney = yourMoney;
+    startingGamblerMoney = gamblerMoney;
+
+    gMin = parseMoney(document.getElementById("gMin").value);
+    gMax = parseMoney(document.getElementById("gMax").value);
+
+    log("Casino session started.");
+    updateStats();
+
+    const box = document.getElementById("setupBox");
+    box.classList.add("started");
+
+    const banner = document.getElementById("startBanner");
+    banner.classList.add("show");
+}
+
+/* /PAY SYSTEM (MATCH BET) */
+function runCommand() {
+    const input = document.getElementById("cmd").value.trim().toLowerCase();
+    document.getElementById("cmd").value = "";
+
+    if (input === "/bal") {
+        log(`${yourName} balance: $${yourMoney.toLocaleString()}`);
+        return;
+    }
+
+    if (input.startsWith("/pay ")) {
+        const parts = input.split(" ");
+        if (parts.length !== 3) {
+            log("Usage: /pay <name> <amount>");
+            return;
+        }
+
+        const name = parts[1];
+        const amount = parseMoney(parts[2]);
+
+        if (name !== gamblerName.toLowerCase()) {
+            log("That gambler does not exist.");
+            return;
+        }
+
+        if (amount < gMin || amount > gMax) {
+            log(`Bet must be between $${gMin.toLocaleString()} and $${gMax.toLocaleString()}`);
+            return;
+        }
+
+        gamble(amount);
+        return;
+    }
+
+    log("Invalid command.");
+}
+
+function gamble(bet) {
+    totalGambles++;
+
+    const yourNum = Math.floor(Math.random() * 9) + 1;
+    const theirNum = Math.floor(Math.random() * 9) + 1;
+
+    if (yourNum > theirNum) {
+        yourMoney += bet;
+        gamblerMoney -= bet;
+        log(`🏆 You won $${bet.toLocaleString()} from ${gamblerName}`, "win");
+    } else {
+        yourMoney -= bet;
+        gamblerMoney += bet;
+        log(`💸 You paid ${gamblerName} $${bet.toLocaleString()}`, "loss");
+    }
+
+    updateStats();
+}
+
+/* BLACKJACK SYSTEM (MATCH BET) */
+let bjBet = 0;
+let yourHand = [];
+let dealerHand = [];
+
+function openBlackjack() {
+    document.getElementById("blackjackBox").style.display = "block";
+}
+
+function startBlackjack() {
+    bjBet = parseMoney(document.getElementById("bjBet").value);
+
+    if (bjBet < gMin || bjBet > gMax) {
+        log(`Blackjack bet must be between $${gMin.toLocaleString()} and $${gMax.toLocaleString()}`);
+        return;
+    }
+
+    yourHand = [drawCard(), drawCard()];
+    dealerHand = [drawCard(), drawCard()];
+
+    updateBlackjackUI();
+}
+
+function drawCard() {
+    return Math.floor(Math.random() * 10) + 1;
+}
+
+function handValue(hand) {
+    return hand.reduce((a, b) => a + b, 0);
+}
+
+function updateBlackjackUI() {
+    document.getElementById("yourCards").innerText =
+        `Your Cards: ${yourHand.join(" ")} (Total: ${handValue(yourHand)})`;
+    document.getElementById("dealerCards").innerText =
+        `Dealer Shows: ${dealerHand[0]} ?`;
+    document.getElementById("bjStatus").innerText =
+        `Bet: $${bjBet.toLocaleString()}`;
+}
+
+function bjHit() {
+    if (!yourHand.length) return;
+    yourHand.push(drawCard());
+    updateBlackjackUI();
+
+    if (handValue(yourHand) > 21) {
+        endBlackjack("bust");
+    }
+}
+
+function bjStick() {
+    if (!yourHand.length) return;
+    dealerPlay();
+}
+
+function dealerPlay() {
+    while (handValue(dealerHand) < 16) {
+        dealerHand.push(drawCard());
+    }
+    endBlackjack("stick");
+}
+
+function endBlackjack(reason) {
+    const yourTotal = handValue(yourHand);
+    const dealerTotal = handValue(dealerHand);
+
+    document.getElementById("dealerCards").innerText =
+        `Dealer Cards: ${dealerHand.join(" ")} (Total: ${dealerTotal})`;
+
+    totalGambles++;
+
+    if (yourTotal > 21) {
+        yourMoney -= bjBet;
+        gamblerMoney += bjBet;
+        log(`💥 You busted and paid $${bjBet.toLocaleString()}`, "loss");
+    } else if (dealerTotal > 21 || yourTotal > dealerTotal) {
+        yourMoney += bjBet;
+        gamblerMoney -= bjBet;
+        log(`🎴 You won blackjack and earned $${bjBet.toLocaleString()}`, "win");
+    } else {
+        yourMoney -= bjBet;
+        gamblerMoney += bjBet;
+        log(`🎴 Dealer wins. You paid $${bjBet.toLocaleString()}`, "loss");
+    }
+
+    updateStats();
+    yourHand = [];
+    dealerHand = [];
+}
+</script>
+
+</body>
+</html>
